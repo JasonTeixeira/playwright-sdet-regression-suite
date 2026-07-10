@@ -1,5 +1,7 @@
 # Playwright SDET Regression Suite
 
+[![Playwright Regression Suite](https://github.com/JasonTeixeira/playwright-sdet-regression-suite/actions/workflows/playwright.yml/badge.svg)](https://github.com/JasonTeixeira/playwright-sdet-regression-suite/actions/workflows/playwright.yml)
+
 This is a Playwright TypeScript regression suite for SauceDemo, a demo ecommerce app.
 
 I built it as a QA Automation / SDET portfolio project around the flows I would treat as release-critical in a small ecommerce release: login, product browsing, cart state, checkout validation, and checkout completion.
