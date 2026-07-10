@@ -1,0 +1,18 @@
+
+> playwright-sdet-regression-suite@0.1.0 test:smoke
+> playwright test --grep @smoke
+
+
+Running 3 tests using 3 workers
+
+(node:41639) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:41638) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:41637) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  2 [chromium] › tests/smoke.spec.ts:6:7 › Smoke coverage › @smoke @auth user can log in and see products (1.1s)
+  ✓  3 [chromium] › tests/smoke.spec.ts:11:7 › Smoke coverage › @smoke @cart user can add an item to cart (1.1s)
+  ✓  1 [chromium] › tests/smoke.spec.ts:17:7 › Smoke coverage › @smoke @checkout user can complete checkout (1.2s)
+
+  3 passed (2.1s)
