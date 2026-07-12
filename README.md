@@ -1,139 +1,79 @@
 # Playwright SDET Regression Suite
 
+**Release-critical e-commerce flows under regression, with the evidence a release manager would actually ask for — reports, traces, screenshots, and a written risk model.**
+
 [![Playwright Regression Suite](https://github.com/JasonTeixeira/playwright-sdet-regression-suite/actions/workflows/playwright.yml/badge.svg)](https://github.com/JasonTeixeira/playwright-sdet-regression-suite/actions/workflows/playwright.yml)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)
+![Playwright](https://img.shields.io/badge/Playwright-1.61-2EAD33?logo=playwright&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-37%20passing-brightgreen)
 
-This is a Playwright TypeScript regression suite for SauceDemo, a demo ecommerce app.
+## Why this exists
 
-I built it as a QA Automation / SDET portfolio project around the flows I would treat as release-critical in a small ecommerce release: login, product browsing, cart state, checkout validation, and checkout completion.
+Most automation portfolios show browser scripts. This one shows the SDET job: deciding what deserves automation, structuring it so it survives change, and producing artifacts that let someone who wasn't in the room trust the result. The target is SauceDemo — deliberately. The point is not to pretend a demo app is production; the point is that the risk model, suite architecture, and evidence discipline are exactly what I would bring to a real release.
 
-The point of this repo is not to pretend SauceDemo is a production system. The point is to show how I structure automation, think about risk, capture evidence, and explain what the tests do and do not prove.
+## Architecture
 
-## What This Tests
+```mermaid
+flowchart LR
+    F[fixtures/<br/>users · products · checkout data] --> S
+    S[tests/<br/>37 specs tagged @smoke / @regression] --> P[pages/<br/>Page Objects + HeaderComponent]
+    P --> R[Playwright runner<br/>Chromium project]
+    R --> T[SauceDemo<br/>target app]
+    R --> REP[Reporters<br/>list · HTML · JSON · JUnit]
+    REP --> E[evidence/<br/>screenshots · traces · reports · terminal output]
+    CI[GitHub Actions<br/>playwright.yml] --> R
+    CI --> A[Uploaded artifacts<br/>HTML report + machine-readable results]
+```
 
-- Login and logout
-- Invalid and locked-out user behavior
-- Product list visibility
-- Product sorting
-- Cart add/remove behavior
-- Checkout form validation
-- Checkout overview and confirmation
-- Basic session/navigation behavior
+## What it does
 
-## Tech Stack
+- **37 specs across 6 workflow files** — auth, products, cart, checkout, navigation/session, and a 3-test smoke gate — all passing on the current run.
+- **Risk-first scoping**: smoke covers the three questions that gate a release (can a user log in, add to cart, complete checkout); regression adds the negative paths where user-facing defects actually appear.
+- **9 failure modes under test**: invalid password, locked-out user, missing username/password, unauthenticated inventory access, missing checkout first name / last name / postal code, and cart state after add/remove.
+- **Page Object Model** (`pages/`) with a shared header component, backed by typed fixtures (`fixtures/`) — enough structure to keep specs readable, no speculative framework layer.
+- **Four reporters on every run** (list, HTML, JSON, JUnit) plus trace-on-retry, full-page screenshots on failure, and video retention on failure — configured in `playwright.config.ts`.
+- **CI on every push/PR**: GitHub Actions installs browsers, runs the suite, and uploads the HTML report, machine-readable results, and test artifacts with 30-day retention.
+- **Written engineering docs** (`docs/`): test strategy, coverage matrix, locator strategy, failure analysis, release summary, and an interview walkthrough.
 
-- Playwright
-- TypeScript
-- Node.js
-- GitHub Actions
-- Playwright HTML reports, screenshots, and traces
-
-## How To Run
-
-Install dependencies:
+## Quickstart
 
 ```bash
 npm install
 npx playwright install
+
+npm test                # full suite (37 tests)
+npm run test:smoke      # 3-test release gate (@smoke)
+npm run test:regression # regression coverage (@regression)
+npm run test:headed     # watch it run
+npm run report          # open the HTML report
+npm run typecheck       # tsc --noEmit
 ```
 
-Run the full suite:
+## Proof / evidence
 
-```bash
-npm test
-```
+Every claim above links to an artifact in this repo:
 
-Run smoke coverage:
+| Artifact | Path |
+|---|---|
+| Full-suite terminal output (37/37) | [`evidence/terminal-output/full-test-run.txt`](evidence/terminal-output/full-test-run.txt) |
+| Smoke-suite terminal output (3/3) | [`evidence/terminal-output/smoke-test-run.txt`](evidence/terminal-output/smoke-test-run.txt) |
+| Machine-readable results | [`evidence/reports/playwright-results.json`](evidence/reports/playwright-results.json) · [`playwright-results.xml`](evidence/reports/playwright-results.xml) |
+| Checkout-complete screenshot | [`evidence/screenshots/checkout-complete.png`](evidence/screenshots/checkout-complete.png) |
+| Full Playwright trace of checkout | [`evidence/traces/checkout-complete-trace.zip`](evidence/traces/checkout-complete-trace.zip) |
+| Coverage-to-risk mapping | [`docs/coverage-matrix.md`](docs/coverage-matrix.md) |
+| Why the suite is scoped this way | [`docs/test-strategy.md`](docs/test-strategy.md) |
+| Investigation notes + timing risks (not hidden) | [`docs/failure-analysis.md`](docs/failure-analysis.md) |
+| Architecture and CI flow diagrams | [`docs/visual-map.md`](docs/visual-map.md) |
+| How to regenerate every artifact | [`docs/evidence-index.md`](docs/evidence-index.md) |
 
-```bash
-npm run test:smoke
-```
+## Honest limits and next steps
 
-Run regression coverage:
+- Single browser project (Chromium) — cross-browser comes after the suite is stable, not before.
+- SauceDemo is frontend-only, so API/database validation belongs in a separate repo.
+- Planned: accessibility checks on key pages and a cross-run pass/fail summary.
 
-```bash
-npm run test:regression
-```
+Known gaps are documented in [`docs/coverage-matrix.md`](docs/coverage-matrix.md) and [`docs/failure-analysis.md`](docs/failure-analysis.md) rather than omitted.
 
-Open the HTML report:
+---
 
-```bash
-npm run report
-```
-
-## Test Strategy
-
-I started with the flows that would give the fastest release signal:
-
-- Can a standard user log in?
-- Can the user add an item to the cart?
-- Can the user complete checkout?
-
-After that, I added negative cases for login and checkout validation because those are common places for user-facing defects to show up. The suite uses Page Objects where actions repeat across tests, but it avoids a large framework layer because this project is still small.
-
-## Project Structure
-
-```text
-tests/      Playwright specs grouped by workflow
-pages/      Page Objects and shared header component
-fixtures/   user, product, and checkout data
-docs/       case study, strategy, visual maps, coverage, failure analysis, release summary
-evidence/   screenshots, traces, reports, terminal output
-```
-
-## Review Docs
-
-- `docs/visual-map.md` shows the automation architecture, user journey, test selection model, and CI flow.
-- `docs/coverage-matrix.md` maps workflows to risk, test files, tags, and known gaps.
-- `docs/evidence-index.md` explains what evidence is saved and how to recreate it.
-- `docs/test-strategy.md` explains why the suite is scoped this way.
-- `docs/failure-analysis.md` documents investigation notes and timing risks instead of hiding them.
-- `docs/interview-walkthrough.md` gives a short spoken walkthrough for interviews.
-
-## Evidence
-
-Evidence is captured under `evidence/` as the suite runs and is reviewed:
-
-- `evidence/screenshots/checkout-complete.png`
-- `evidence/terminal-output/full-test-run.txt`
-- `evidence/terminal-output/smoke-test-run.txt`
-- `evidence/traces/checkout-complete-trace.zip`
-- `evidence/reports/playwright-results.json`
-- `evidence/reports/playwright-results.xml`
-- Playwright HTML report in `playwright-report/`
-- test artifacts in `test-results/`
-
-Current local run:
-
-- Full suite: 37 passed / 37 total
-- Smoke suite: 3 passed / 3 total
-- Browser project: Chromium
-
-## Failure Modes Covered
-
-- invalid password
-- locked-out user
-- missing username
-- missing password
-- unauthenticated inventory access
-- missing checkout first name
-- missing checkout last name
-- missing checkout postal code
-- cart state after add/remove actions
-
-## CI/CD
-
-The GitHub Actions workflow installs dependencies, installs Playwright browsers, runs the suite, and uploads the Playwright report plus test results as artifacts.
-
-## What I Would Improve Next
-
-- Add cross-browser runs after the Chromium suite is stable.
-- Add accessibility checks for key pages.
-- Move API and database validation into a separate repo because SauceDemo is frontend-only.
-- Add a small dashboard that summarizes pass/fail status across runs.
-- Add a CI screenshot after this repo is pushed to GitHub.
-
-## Interview Walkthrough
-
-Short version:
-
-I built a Playwright TypeScript regression suite for a demo ecommerce workflow. I focused on the release-critical paths: login, products, cart, and checkout. I used Page Objects and fixtures to keep the tests readable, added smoke/regression tags, and captured reports/screenshots so the repo shows release evidence instead of just browser scripting.
+Built by Jason Teixeira — [agency.sageideas.dev](https://agency.sageideas.dev) · Part of a proof-driven portfolio: every claim links to an artifact.
